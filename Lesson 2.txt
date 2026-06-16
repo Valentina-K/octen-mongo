@@ -1,0 +1,148 @@
+db.students.find()
+db.teacher.find()
+//чейны выполняются в том порядке, в котором они прописаны
+db.teacher.aggregate([
+    {
+        $group:{
+            _id:'$lesson',
+            minPayment:{$min:'$payment'},
+            maxPayment:{$max:'$payment'},
+            avgPayment:{$avg:'$payment'},
+            sumPayment:{$sum:'$payment'},
+            countOfTeachers:{$sum:1}
+        }
+    },
+    {
+	//аналог find для агрегатных функций
+        $match:{
+            sumPayment:{$gt:3000}
+        }
+    },
+    {
+        $sort:{maxPayment:-1}
+    },
+    {
+	//прописываем, какие поля будем выводить, а какие нет
+        $project:{
+            myLesson:'$_id',
+            minPayment:1,
+            maxPayment:1,
+            avgPayment:1,
+            sumPayment:1,
+            countOfTeachers:1,
+            _id:0
+        }
+    },
+    {
+	//пропустить 2 записи
+        $skip:2
+    },
+    {
+	//взять 2 (после пропущенных)
+        $limit:2
+    },
+])
+
+db.teacher.aggregate([
+    {
+	//объединяет две коллекции
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {$sort:{class_curator: 1}}
+])
+
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+	//разглаживает массив, в выборке получаем количество объектов, равное количеству элементов массива
+        $unwind:'$myStudents'
+    },
+    {
+        $unwind:'$myStudents.parents'
+    },
+    {
+	//ищем в готовой выборке
+        $match:{
+            'myStudents.parents.profession':'doctor'
+        }
+    },
+    {
+	//получаем количество выбранных документов
+        $count:'doctorCount'
+    }
+])
+db.teacher.find()
+db.teacher.aggregate([
+    {
+        $match:{
+            class_curator:{$gt:5}
+        }
+    },
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+])
+db.teacher.aggregate([
+    {
+        $match:{
+            payment:{$gte:2500}
+        }
+    },
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $unwind:'$myStudents'
+    },
+    {
+        $match:{
+            'myStudents.avgScore':{$gte:3}
+        }
+    }
+])
+db.teacher.aggregate([
+    {
+        $lookup:{
+            from:'students',
+            localField:'class_curator',
+            foreignField:'class',
+            as:'myStudents'
+        }
+    },
+    {
+        $unwind:'$myStudents'
+    },
+    {
+        $unwind:'$myStudents.parents'
+    },
+    {
+        $match:{
+            'myStudents.parents.profession':'doctor'
+        }
+    },
+    {
+        $count:'doctorCount'
+    }
+])
